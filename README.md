@@ -1,36 +1,128 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Creators.app — Creator Registration & Login
 
-## Getting Started
+Front-end build of section **01 — Creator Registration & Login** from the supplied
+Figma wireframes, including every fallback state drawn in that section.
 
-First, run the development server:
+**Live:** _see the deployment link submitted with this repo_
+
+---
+
+## Scope
+
+The Figma file has two sections: **01 — Creator Registration & Login** and
+**Bookings**. This repo implements section 01 in full — all screens plus the
+whole "Fallback States" row — and does not implement the booking flow.
+
+That was a deliberate call given the time available: a complete, working auth
+flow with its error handling seemed more useful to look at than two half-built
+halves. The terminal screen says as much where the booking flow would pick up.
+
+## Screens built
+
+| Figma frame | Where it lives |
+| --- | --- |
+| `3a — Sign In or Sign Up (Creator)` | `IdentityStep` (email mode) |
+| `3a — … via Phone (Creator)` / `Filled (Active)` | `IdentityStep` (mobile mode) |
+| `3b — Continue with Email (Existing Account)` | `PasswordStep` |
+| `3c — Continue with Email (New Account)` | `CreatePasswordStep` |
+| `3e — OTP Verification` | `OtpStep` |
+| `3f — Profile Completion (Creator)` | `ProfileStep` |
+| `Crop Photo (Upload…)` | `CropModal` |
+| Forgot Password flow | `ForgotPasswordStep` |
+
+### Fallback states
+
+Every error frame in the Figma is reachable. There is no backend, so each one is
+keyed to a specific input rather than firing at random:
+
+| State | How to trigger it |
+| --- | --- |
+| Invalid email | Submit `notanemail` on the first screen |
+| Incorrect password | Sign in as `aanya@example.com` with anything but `Password123!` |
+| Weak password | Enter `abc` on the create-password screen |
+| Incorrect code | Any code other than `123456` |
+| Username taken | Use `aanya`, `creator` or `admin` |
+| Image too large | Pick an image over 2 MB |
+| Upload failed | Pick an image with `fail` in the filename |
+| Wrong file type | Pick a non-image file |
+
+### Happy path
+
+1. Any email other than `aanya@example.com` / `taken@example.com` → new account
+2. Password meeting all three requirements, e.g. `Creators2026!`
+3. Verification code `123456`
+4. Any free username
+
+`aanya@example.com` + `Password123!` takes the existing-account branch instead.
+
+## Details worth pointing at
+
+- **Enabled and disabled buttons are different components, not an opacity
+  change.** The wireframes draw a solid black active button and a flat grey
+  disabled one, and that contrast carries most of the state signalling in the
+  flow.
+- **Email validation runs on submit, not on keystroke.** The invalid-email
+  fallback frame only makes sense if a malformed address can be submitted and
+  rejected, so the button unlocks on "not empty" rather than "valid".
+- **The OTP boxes handle the awkward cases**: pasting a whole code, backspacing
+  out of an empty box, arrow keys, and auto-submit on the sixth digit. Each
+  keystroke reads the code from a ref, so fast input or an autofilled code
+  can't race React's render.
+- **Username availability is debounced and derived.** The verdict is stored with
+  the value it belongs to, so editing the field returns to "checking" without a
+  second state write.
+- **Crop offset is clamped during render**, not corrected afterwards in an
+  effect, so zooming back out can't leave the image drawn outside its frame.
+- Each step moves focus to the card, fields are labelled, errors are announced
+  with `role="alert"`, and the entry animation is dropped under
+  `prefers-reduced-motion`.
+
+## Running it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build   # production build
+npm run lint    # eslint
+npx tsc --noEmit
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All three are clean.
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+No component library — every control here is built from scratch, since the
+point of the exercise is the design work.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Layout
 
-## Deploy on Vercel
+```
+src/
+  app/
+    layout.tsx          fonts, metadata
+    page.tsx            lo-fi backdrop + the auth card
+    globals.css         design tokens read off the wireframes
+  components/
+    LoFiBackdrop.tsx    the greyed placeholder page behind the modal
+    ui/
+      Button.tsx        active / disabled / loading
+      TextField.tsx     label row, error, hint, success, adornments
+      OtpInput.tsx      six boxes, paste, auto-advance
+    auth/
+      AuthFlow.tsx      the step machine
+      AuthCard.tsx      card shell, brand mark, identity row
+      CropModal.tsx     circular crop
+      steps/            one component per screen
+  lib/
+    mock-api.ts         stand-in backend; all the error triggers live here
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Swapping in a real backend means replacing `src/lib/mock-api.ts`; nothing in the
+components talks to the network directly.
