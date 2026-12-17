@@ -3,7 +3,7 @@
 Front-end build of section **01 — Creator Registration & Login** from the supplied
 Figma wireframes, including every fallback state drawn in that section.
 
-**Live:** _see the deployment link submitted with this repo_
+**Live:** https://purplemerit-assignment-eight.vercel.app
 
 ---
 
